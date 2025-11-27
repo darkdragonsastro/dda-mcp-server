@@ -1,16 +1,67 @@
 #!/usr/bin/env node
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import { discoverDevices } from "./discovery.js";
 import { discoverAlpacaDevices } from "./alpaca-discovery.js";
 import { registerAlpacaTools } from "./alpaca-tools.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
 const server = new McpServer({
   name: "dda-mcp-server",
-  version: "1.0.0",
+  version: "1.0.4",
 });
+
+// Register OpenAPI spec resources
+server.resource(
+  "alpaca-device-api",
+  "openapi://alpaca/device",
+  {
+    description: "ASCOM Alpaca Device API v1 OpenAPI specification. Use this to understand all available Alpaca device endpoints for telescopes, cameras, focusers, filter wheels, domes, rotators, switches, safety monitors, cover calibrators, and observing conditions.",
+    mimeType: "application/x-yaml",
+  },
+  async () => {
+    const specPath = join(__dirname, "..", "docs", "AlpacaDeviceAPI_v1.yaml");
+    const content = readFileSync(specPath, "utf-8");
+    return {
+      contents: [
+        {
+          uri: "openapi://alpaca/device",
+          mimeType: "application/x-yaml",
+          text: content,
+        },
+      ],
+    };
+  }
+);
+
+server.resource(
+  "alpaca-management-api",
+  "openapi://alpaca/management",
+  {
+    description: "ASCOM Alpaca Management API v1 OpenAPI specification. Use this to understand server discovery, configuration, and management endpoints.",
+    mimeType: "application/x-yaml",
+  },
+  async () => {
+    const specPath = join(__dirname, "..", "docs", "AlpacaManagementAPI_v1.yaml");
+    const content = readFileSync(specPath, "utf-8");
+    return {
+      contents: [
+        {
+          uri: "openapi://alpaca/management",
+          mimeType: "application/x-yaml",
+          text: content,
+        },
+      ],
+    };
+  }
+);
 
 server.tool(
   "discover_devices",
